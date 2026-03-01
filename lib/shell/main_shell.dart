@@ -281,12 +281,12 @@ class MainShellState extends State<MainShell> {
               child: isPatient
                   ? IndexedStack(
                       index: _currentIndex,
-                      children: const [
-                        HomeScreen(),
-                        HospitalsScreen(),
-                        PharmacyScreen(),
-                        MedClipsScreen(),
-                        ProfileScreen(),
+                      children: [
+                        const HomeScreen(),
+                        const HospitalsScreen(),
+                        const PharmacyScreen(),
+                        MedClipsScreen(isVisible: _currentIndex == 3),
+                        const ProfileScreen(),
                       ],
                     )
                   : IndexedStack(

@@ -3,7 +3,8 @@ import 'package:health_wallet_app/core/data/mock_data.dart';
 import 'package:video_player/video_player.dart';
 
 class MedClipsScreen extends StatefulWidget {
-  const MedClipsScreen({super.key});
+  final bool isVisible;
+  const MedClipsScreen({super.key, this.isVisible = false});
 
   @override
   State<MedClipsScreen> createState() => _MedClipsScreenState();
@@ -51,7 +52,10 @@ class _MedClipsScreenState extends State<MedClipsScreen>
                     ),
                   );
                 }
-                return _ClipPageView(clips: clips);
+                return _ClipPageView(
+                  clips: clips,
+                  isVisible: widget.isVisible,
+                );
               }),
             ),
           ),
@@ -106,7 +110,8 @@ class _MedClipsScreenState extends State<MedClipsScreen>
 
 class _ClipPageView extends StatefulWidget {
   final List<MedClip> clips;
-  const _ClipPageView({required this.clips});
+  final bool isVisible;
+  const _ClipPageView({required this.clips, required this.isVisible});
 
   @override
   State<_ClipPageView> createState() => _ClipPageViewState();
@@ -129,8 +134,10 @@ class _ClipPageViewState extends State<_ClipPageView> {
       scrollDirection: Axis.vertical,
       itemCount: widget.clips.length,
       onPageChanged: (i) => setState(() => _currentPage = i),
-      itemBuilder: (context, i) =>
-          _ClipCard(clip: widget.clips[i], isActive: i == _currentPage),
+      itemBuilder: (context, i) => _ClipCard(
+        clip: widget.clips[i],
+        isActive: i == _currentPage && widget.isVisible,
+      ),
     );
   }
 }
@@ -172,7 +179,6 @@ class _ClipCardState extends State<_ClipCard> {
     try {
       await controller.initialize();
       controller.setLooping(true);
-      if (widget.isActive) controller.play();
       if (mounted) setState(() => _initialized = true);
     } catch (e) {
       debugPrint('Video init error: $e');
