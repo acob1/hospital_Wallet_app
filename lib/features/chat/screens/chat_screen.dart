@@ -1,8 +1,27 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 import 'package:flutter_tts/flutter_tts.dart';
+
+// ─── Attachment Model ────────────────────────────────────────────────────────
+
+enum AttachmentType { image, file }
+
+class ChatAttachment {
+  final String name;
+  final String path;
+  final AttachmentType type;
+
+  const ChatAttachment({
+    required this.name,
+    required this.path,
+    required this.type,
+  });
+}
 
 // Claude-inspired color palette
 class _C {
@@ -19,8 +38,13 @@ class _C {
 class ChatMessage {
   final String role;
   final String text;
+  final List<ChatAttachment> attachments;
 
-  ChatMessage({required this.role, required this.text});
+  ChatMessage({
+    required this.role,
+    required this.text,
+    List<ChatAttachment>? attachments,
+  }) : attachments = attachments ?? const [];
 }
 
 class ChatScreen extends StatefulWidget {
@@ -34,6 +58,7 @@ class _ChatScreenState extends State<ChatScreen> {
   final List<ChatMessage> _messages = [];
   final TextEditingController _controller = TextEditingController();
   final ScrollController _scrollController = ScrollController();
+  final List<ChatAttachment> _attachments = [];
   bool _typing = false;
   bool _recording = false;
   bool _voiceMode = false;
@@ -68,9 +93,16 @@ class _ChatScreenState extends State<ChatScreen> {
 
   void _send(String text) {
     final t = text.trim();
-    if (t.isEmpty) return;
+    final hasAttachments = _attachments.isNotEmpty;
+    if (t.isEmpty && !hasAttachments) return;
+
+    final sentAttachments = List<ChatAttachment>.from(_attachments);
+
     setState(() {
-      _messages.add(ChatMessage(role: 'user', text: t));
+      _messages.add(
+        ChatMessage(role: 'user', text: t, attachments: sentAttachments),
+      );
+      _attachments.clear();
       _typing = true;
     });
     _controller.clear();
@@ -259,7 +291,11 @@ class _ChatScreenState extends State<ChatScreen> {
             else
               _ChatInput(
                 controller: _controller,
+                attachments: _attachments,
                 onSend: _send,
+                onAttach: (items) => setState(() => _attachments.addAll(items)),
+                onRemoveAttachment: (i) =>
+                    setState(() => _attachments.removeAt(i)),
                 onMicTap: () => setState(() => _recording = true),
                 onVoiceModeTap: () => setState(() => _voiceMode = true),
               ),
@@ -321,46 +357,6 @@ class _TopBar extends StatelessWidget {
     );
   }
 }
-
-// ─── Upgrade Banner ─────────────────────────────────────────────────────────
-
-// class _UpgradeBanner extends StatelessWidget {
-//   const _UpgradeBanner();
-
-//   @override
-//   Widget build(BuildContext context) {
-//     return Container(
-//       margin: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-//       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-//       decoration: BoxDecoration(
-//         color: _C.card,
-//         borderRadius: BorderRadius.circular(12),
-//         border: Border.all(color: _C.border, width: 1),
-//       ),
-//       child: Row(
-//         mainAxisAlignment: MainAxisAlignment.spaceBetween,
-//         children: [
-//           const Text(
-//             'Get more with Pro',
-//             style: TextStyle(
-//               fontSize: 14,
-//               fontWeight: FontWeight.w500,
-//               color: _C.text,
-//             ),
-//           ),
-//           Text(
-//             'Upgrade',
-//             style: TextStyle(
-//               fontSize: 14,
-//               fontWeight: FontWeight.w600,
-//               color: _C.blue,
-//             ),
-//           ),
-//         ],
-//       ),
-//     );
-//   }
-// }
 
 // ─── Empty Chat State ───────────────────────────────────────────────────────
 
@@ -498,13 +494,76 @@ class _MessageBubble extends StatelessWidget {
                 ),
                 border: isBot ? Border.all(color: _C.border, width: 1) : null,
               ),
-              child: Text(
-                message.text,
-                style: TextStyle(
-                  fontSize: 14,
-                  height: 1.5,
-                  color: isBot ? _C.text : Colors.white,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // ── Attachment images / files ──
+                  if (message.attachments.isNotEmpty) ...[
+                    ...message.attachments.map<Widget>((a) {
+                      if (a.type == AttachmentType.image) {
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: Image.file(
+                              File(a.path),
+                              width: 200,
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                        );
+                      } else {
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              color: isBot
+                                  ? _C.bg
+                                  : Colors.white.withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.insert_drive_file_rounded,
+                                  size: 18,
+                                  color: isBot ? _C.accent : Colors.white70,
+                                ),
+                                const SizedBox(width: 8),
+                                Flexible(
+                                  child: Text(
+                                    a.name,
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color: isBot ? _C.text : Colors.white,
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      }
+                    }),
+                  ],
+                  // ── Text ──
+                  if (message.text.isNotEmpty)
+                    Text(
+                      message.text,
+                      style: TextStyle(
+                        fontSize: 14,
+                        height: 1.5,
+                        color: isBot ? _C.text : Colors.white,
+                      ),
+                    ),
+                ],
               ),
             ),
           ),
@@ -620,16 +679,135 @@ class _DotState extends State<_Dot> with SingleTickerProviderStateMixin {
 
 class _ChatInput extends StatelessWidget {
   final TextEditingController controller;
+  final List<ChatAttachment> attachments;
   final void Function(String) onSend;
+  final void Function(List<ChatAttachment>) onAttach;
+  final void Function(int) onRemoveAttachment;
   final VoidCallback? onMicTap;
   final VoidCallback? onVoiceModeTap;
 
   const _ChatInput({
     required this.controller,
+    required this.attachments,
     required this.onSend,
+    required this.onAttach,
+    required this.onRemoveAttachment,
     this.onMicTap,
     this.onVoiceModeTap,
   });
+
+  Future<void> _pickPhotos(BuildContext ctx) async {
+    Navigator.pop(ctx);
+    final picker = ImagePicker();
+    final images = await picker.pickMultiImage();
+    if (images.isNotEmpty) {
+      onAttach(
+        images
+            .map(
+              (f) => ChatAttachment(
+                name: f.name,
+                path: f.path,
+                type: AttachmentType.image,
+              ),
+            )
+            .toList(),
+      );
+    }
+  }
+
+  Future<void> _takePhoto(BuildContext ctx) async {
+    Navigator.pop(ctx);
+    final picker = ImagePicker();
+    final photo = await picker.pickImage(source: ImageSource.camera);
+    if (photo != null) {
+      onAttach([
+        ChatAttachment(
+          name: photo.name,
+          path: photo.path,
+          type: AttachmentType.image,
+        ),
+      ]);
+    }
+  }
+
+  Future<void> _pickFiles(BuildContext ctx) async {
+    Navigator.pop(ctx);
+    final result = await FilePicker.platform.pickFiles(allowMultiple: true);
+    if (result != null && result.files.isNotEmpty) {
+      onAttach(
+        result.files
+            .where((f) => f.path != null)
+            .map(
+              (f) => ChatAttachment(
+                name: f.name,
+                path: f.path!,
+                type: AttachmentType.file,
+              ),
+            )
+            .toList(),
+      );
+    }
+  }
+
+  void _showAddMenu(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (ctx) {
+        return Align(
+          alignment: Alignment.bottomLeft,
+          child: Container(
+            margin: const EdgeInsets.fromLTRB(20, 0, 0, 100),
+            width: 220,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.1),
+                  blurRadius: 20,
+                  offset: const Offset(0, -4),
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: ListView(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                shrinkWrap: true,
+                children: [
+                  _AddMenuItem(
+                    icon: Icons.photo_library_outlined,
+                    label: 'Add photos',
+                    onTap: () => _pickPhotos(ctx),
+                  ),
+                  _AddMenuItem(
+                    icon: Icons.camera_alt_outlined,
+                    label: 'Take photo',
+                    onTap: () => _takePhoto(ctx),
+                  ),
+                  _AddMenuItem(
+                    icon: Icons.attach_file_rounded,
+                    label: 'Add files',
+                    onTap: () => _pickFiles(ctx),
+                  ),
+                  _AddMenuItem(
+                    icon: Icons.medication_outlined,
+                    label: 'Medication info',
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      onSend('Tell me about my medications');
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -650,6 +828,98 @@ class _ChatInput extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            // ── Attachment previews ──
+            if (attachments.isNotEmpty) ...[
+              SizedBox(
+                height: 80,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.only(top: 8, bottom: 4),
+                  itemCount: attachments.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 8),
+                  itemBuilder: (context, index) {
+                    final a = attachments[index];
+                    return Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        if (a.type == AttachmentType.image)
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: Image.file(
+                              File(a.path),
+                              width: 68,
+                              height: 68,
+                              fit: BoxFit.cover,
+                            ),
+                          )
+                        else
+                          Container(
+                            width: 68,
+                            height: 68,
+                            decoration: BoxDecoration(
+                              color: _C.bg,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: _C.border),
+                            ),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const Icon(
+                                  Icons.insert_drive_file_outlined,
+                                  size: 24,
+                                  color: _C.muted,
+                                ),
+                                const SizedBox(height: 2),
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 4,
+                                  ),
+                                  child: Text(
+                                    a.name,
+                                    style: const TextStyle(
+                                      fontSize: 9,
+                                      color: _C.muted,
+                                    ),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        // Remove button
+                        Positioned(
+                          top: -6,
+                          right: -6,
+                          child: GestureDetector(
+                            onTap: () => onRemoveAttachment(index),
+                            child: Container(
+                              width: 22,
+                              height: 22,
+                              decoration: BoxDecoration(
+                                color: _C.text,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: Colors.white,
+                                  width: 1.5,
+                                ),
+                              ),
+                              child: const Icon(
+                                Icons.close,
+                                size: 12,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 4),
+            ],
             TextField(
               controller: controller,
               style: const TextStyle(color: _C.text, fontSize: 16),
@@ -657,9 +927,11 @@ class _ChatInput extends StatelessWidget {
               minLines: 1,
               textInputAction: TextInputAction.send,
               onSubmitted: (text) => onSend(text),
-              decoration: const InputDecoration(
-                hintText: 'Chat with Claude...',
-                hintStyle: TextStyle(color: _C.muted, fontSize: 16),
+              decoration: InputDecoration(
+                hintText: attachments.isNotEmpty
+                    ? 'Add a message...'
+                    : 'Chat with Claude...',
+                hintStyle: const TextStyle(color: _C.muted, fontSize: 16),
                 border: InputBorder.none,
                 enabledBorder: InputBorder.none,
                 focusedBorder: InputBorder.none,
@@ -672,7 +944,7 @@ class _ChatInput extends StatelessWidget {
             Row(
               children: [
                 GestureDetector(
-                  onTap: () {},
+                  onTap: () => _showAddMenu(context),
                   child: const Icon(Icons.add, color: _C.text, size: 28),
                 ),
                 const Spacer(),
@@ -702,6 +974,44 @@ class _ChatInput extends StatelessWidget {
                   ),
                 ),
               ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ─── Add Menu Item ───────────────────────────────────────────────────────────
+
+class _AddMenuItem extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  const _AddMenuItem({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        child: Row(
+          children: [
+            Icon(icon, size: 24, color: _C.text),
+            const SizedBox(width: 16),
+            Text(
+              label,
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w500,
+                color: _C.text,
+              ),
             ),
           ],
         ),

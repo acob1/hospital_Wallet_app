@@ -265,11 +265,33 @@ final List<Appointment> mockAppointments = [
   const Appointment(id: '4', docName: 'Dr. Yaw Osei', spec: 'Dermatologist', type: 'At Clinic', date: '3 Jan 2026', time: '09:15 AM', status: 'completed'),
 ];
 
+// Sample video URLs (short public clips)
+const _v1 = 'https://flutter.github.io/assets-for-api-docs/assets/videos/bee.mp4';
+const _v2 = 'https://flutter.github.io/assets-for-api-docs/assets/videos/butterfly.mp4';
+const _v3 = 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4';
+const _v4 = 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4';
+const _v5 = 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4';
+const _v6 = 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4';
+const _v7 = 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerMeltdowns.mp4';
+
 final List<MedClip> mockMedClips = [
-  const MedClip(id: 1, title: 'Managing diabetes: diet and medication', docName: 'Dr. Ama Mensah', docSpec: 'GP', docAv: 'AM', emoji: '🩺'),
-  const MedClip(id: 2, title: 'Heart health tips for hypertension', docName: 'Dr. Kwame Asante', docSpec: 'Cardiologist', docAv: 'KA', emoji: '❤️'),
-  const MedClip(id: 3, title: 'Child immunization schedule', docName: 'Dr. Efua Boateng', docSpec: 'Pediatrician', docAv: 'EB', emoji: '👶'),
-  const MedClip(id: 4, title: 'Skin care in the tropics', docName: 'Dr. Yaw Osei', docSpec: 'Dermatologist', docAv: 'YO', emoji: '🧴'),
+  // ── For You ──
+  const MedClip(id: 1, title: 'Managing diabetes: diet and medication', docName: 'Dr. Ama Mensah', docSpec: 'GP', docAv: 'AM', emoji: '🩺', category: 'foryou', likes: 342, comments: 56, videoUrl: _v1),
+  const MedClip(id: 2, title: 'Heart health tips for hypertension', docName: 'Dr. Kwame Asante', docSpec: 'Cardiologist', docAv: 'KA', emoji: '❤️', category: 'foryou', likes: 518, comments: 89, videoUrl: _v2),
+  const MedClip(id: 3, title: 'Child immunization schedule 2026', docName: 'Dr. Efua Boateng', docSpec: 'Pediatrician', docAv: 'EB', emoji: '👶', category: 'foryou', likes: 271, comments: 43, videoUrl: _v3),
+  const MedClip(id: 4, title: 'Skin care in the tropics', docName: 'Dr. Yaw Osei', docSpec: 'Dermatologist', docAv: 'YO', emoji: '🧴', category: 'foryou', likes: 195, comments: 31, videoUrl: _v4),
+  const MedClip(id: 5, title: '5 foods that lower blood pressure naturally', docName: 'Dr. Ama Mensah', docSpec: 'GP', docAv: 'AM', emoji: '🥦', category: 'foryou', likes: 623, comments: 102, videoUrl: _v5),
+  // ── Following ──
+  const MedClip(id: 6, title: 'When to visit the ER vs. the clinic', docName: 'Dr. Kwame Asante', docSpec: 'Cardiologist', docAv: 'KA', emoji: '🚑', category: 'following', likes: 412, comments: 67, videoUrl: _v6),
+  const MedClip(id: 7, title: 'Prenatal vitamins: what you really need', docName: 'Dr. Abena Frimpong', docSpec: 'Gynecologist', docAv: 'AF', emoji: '🤰', category: 'following', likes: 287, comments: 45, videoUrl: _v7),
+  const MedClip(id: 8, title: 'Understanding your lab results', docName: 'Dr. Ama Mensah', docSpec: 'GP', docAv: 'AM', emoji: '🔬', category: 'following', likes: 356, comments: 58, videoUrl: _v1),
+  const MedClip(id: 9, title: 'Mental health check-in: anxiety tips', docName: 'Dr. Esi Amponsah', docSpec: 'Psychologist', docAv: 'EA', emoji: '🧠', category: 'following', likes: 491, comments: 73, videoUrl: _v2),
+  // ── Trending ──
+  const MedClip(id: 10, title: 'Malaria prevention in rainy season', docName: 'Dr. Ama Mensah', docSpec: 'GP', docAv: 'AM', emoji: '🦟', category: 'trending', likes: 1204, comments: 231, videoUrl: _v3),
+  const MedClip(id: 11, title: 'How to read your prescription correctly', docName: 'Samuel Antwi', docSpec: 'Pharmacist', docAv: 'SA', emoji: '💊', category: 'trending', likes: 893, comments: 145, videoUrl: _v4),
+  const MedClip(id: 12, title: 'Sickle cell: myths vs. facts', docName: 'Dr. Kwame Asante', docSpec: 'Cardiologist', docAv: 'KA', emoji: '🩸', category: 'trending', likes: 1567, comments: 312, videoUrl: _v5),
+  const MedClip(id: 13, title: 'First aid basics everyone should know', docName: 'Dr. Efua Boateng', docSpec: 'Pediatrician', docAv: 'EB', emoji: '🩹', category: 'trending', likes: 2103, comments: 287, videoUrl: _v6),
+  const MedClip(id: 14, title: 'Eye care: screen time damage control', docName: 'Dr. Kofi Danso', docSpec: 'Optometrist', docAv: 'KD', emoji: '👁️', category: 'trending', likes: 756, comments: 98, videoUrl: _v7),
 ];
 
 final List<HpCategory> mockHpCategories = [

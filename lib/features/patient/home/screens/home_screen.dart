@@ -24,27 +24,45 @@ class HomeScreen extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 10.0),
                 child: _ProfileCard(
-                  onTapEmergency: () => Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(
-                    backgroundColor: AppColors.bg,
-                    appBar: AppBar(
-                      leading: IconButton(icon: const Icon(Icons.arrow_back_rounded), onPressed: () => Navigator.pop(context)),
-                      title: const Text('Emergency ID'),
+                  onTapEmergency: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => Scaffold(
+                        backgroundColor: AppColors.bg,
+                        appBar: AppBar(
+                          leading: IconButton(
+                            icon: const Icon(Icons.arrow_back_rounded),
+                            onPressed: () => Navigator.pop(context),
+                          ),
+                          title: const Text('Emergency ID'),
+                        ),
+                        body: const EmergencyScreen(),
+                      ),
                     ),
-                    body: const EmergencyScreen(),
-                  ))),
+                  ),
                 ),
               ),
               const SizedBox(height: 12),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 10.0),
-                child: _EmergencyBanner(onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(
-                    backgroundColor: AppColors.bg,
-                    appBar: AppBar(
-                      leading: IconButton(icon: const Icon(Icons.arrow_back_rounded), onPressed: () => Navigator.pop(context)),
-                      title: const Text('Emergency ID'),
+                child: _EmergencyBanner(
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => Scaffold(
+                        backgroundColor: AppColors.bg,
+                        appBar: AppBar(
+                          leading: IconButton(
+                            icon: const Icon(Icons.arrow_back_rounded),
+                            onPressed: () => Navigator.pop(context),
+                          ),
+                          title: const Text('Emergency ID'),
+                        ),
+                        body: const EmergencyScreen(),
+                      ),
                     ),
-                    body: const EmergencyScreen(),
-                  )))),
+                  ),
+                ),
               ),
               const SizedBox(height: 24),
               Padding(
@@ -52,13 +70,18 @@ class HomeScreen extends StatelessWidget {
                 child: const _SectionTitle('Quick Actions'),
               ),
               const SizedBox(height: 12),
-              _QuickActionsCarousel(onNavigate: (key) => AppNavigator.navigateByKey(context, key)),
+              _QuickActionsCarousel(
+                onNavigate: (key) => AppNavigator.navigateByKey(context, key),
+              ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 10.0),
                 child: SectionHeader(
                   'Nearby Doctors',
                   'See all',
-                  () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TelehealthScreen())),
+                  () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const TelehealthScreen()),
+                  ),
                 ),
               ),
               const SizedBox(height: 10),
@@ -69,7 +92,12 @@ class HomeScreen extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 15.0),
                       child: _DoctorCard(
                         doctor: d,
-                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DoctorDetailScreen(doctor: d))),
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => DoctorDetailScreen(doctor: d),
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -90,7 +118,12 @@ class HomeScreen extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 15.0),
                       child: _HospitalCard(
                         hospital: h,
-                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => HospitalDetailScreen(hospital: h))),
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => HospitalDetailScreen(hospital: h),
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -101,7 +134,12 @@ class HomeScreen extends StatelessWidget {
           left: 10,
           right: 10,
           bottom: 12,
-          child: _HealthAssistantFooter(onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChatScreen()))),
+          child: _HealthAssistantFooter(
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const ChatScreen()),
+            ),
+          ),
         ),
       ],
     );
@@ -152,24 +190,17 @@ class _HealthAssistantFooter extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Container(
-                    width: 26,
-                    height: 26,
+                    width: 25,
+                    height: 25,
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(50),
-                      // Match the deep navy background (Agyeman header color).
+                      shape: BoxShape.circle,
                       border: Border.all(color: AppColors.primaryDark),
                     ),
                     alignment: Alignment.center,
-
-                    child: Center(
-                      child: const Text(
-                        '+',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.primaryDark,
-                        ),
-                      ),
+                    child: const Icon(
+                      Icons.add,
+                      size: 16,
+                      color: AppColors.primaryDark,
                     ),
                   ),
                   const Icon(

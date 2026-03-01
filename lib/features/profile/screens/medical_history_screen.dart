@@ -1,116 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:health_wallet_app/app_theme.dart';
-
-class MedicalHistoryRecord {
-  final String category;
-  final String doctor;
-  final String facility;
-  final String date;
-  final String diagnosis;
-  final String description;
-  final String visitType; // 'Routine' or 'Emergency'
-  final List<String> medications;
-  final Color categoryColor;
-
-  const MedicalHistoryRecord({
-    required this.category,
-    required this.doctor,
-    required this.facility,
-    required this.date,
-    required this.diagnosis,
-    required this.description,
-    required this.visitType,
-    required this.medications,
-    required this.categoryColor,
-  });
-}
-
-const _records = [
-  MedicalHistoryRecord(
-    category: 'Visit',
-    doctor: 'Dr. Ama Mensah',
-    facility: 'Nyaho Medical Centre',
-    date: '10 Feb 2026',
-    diagnosis: 'Type 2 Diabetes (elevated HbA1c)',
-    description:
-        'Routine diabetes check. HbA1c slightly elevated at 7.2%. Recommended dietary adjustment.',
-    visitType: 'Routine',
-    medications: ['Metformin 500mg', 'Atorvastatin 20mg'],
-    categoryColor: AppColors.green,
-  ),
-  MedicalHistoryRecord(
-    category: 'Cardiology',
-    doctor: 'Dr. Kwame Asante',
-    facility: 'Korle Bu Teaching Hospital',
-    date: '15 Jan 2026',
-    diagnosis: 'Essential Hypertension (controlled)',
-    description:
-        'BP stable at 138/88. Continue current medication. Follow-up in 3 months.',
-    visitType: 'Routine',
-    medications: ['Amlodipine 5mg'],
-    categoryColor: AppColors.blue,
-  ),
-  MedicalHistoryRecord(
-    category: 'Visit',
-    doctor: 'Dr. Ama Mensah',
-    facility: 'Nyaho Medical Centre',
-    date: '3 Jan 2026',
-    diagnosis: 'Dizziness \u2014 likely medication-related',
-    description:
-        'Reported dizziness and lightheadedness. Chest X-ray ordered and results were normal. Likely related to\u2026',
-    visitType: 'Routine',
-    medications: ['Amlodipine 5mg (reduced from 10mg)'],
-    categoryColor: AppColors.green,
-  ),
-  MedicalHistoryRecord(
-    category: 'Emergency',
-    doctor: 'Dr. Efua Boateng',
-    facility: 'Ridge Hospital (A&E)',
-    date: '10 Dec 2025',
-    diagnosis: 'Severe Hypoglycemia',
-    description:
-        'Hypoglycemia episode. Glucose was 52 mg/dL. Treated with IV dextrose. Patient stabilised within 30 minutes.',
-    visitType: 'Emergency',
-    medications: ['Glucose tablets', 'Adjusted Metformin schedule'],
-    categoryColor: AppColors.danger,
-  ),
-  MedicalHistoryRecord(
-    category: 'Dermatology',
-    doctor: 'Dr. Yaw Osei',
-    facility: 'Trust Hospital',
-    date: '20 Nov 2025',
-    diagnosis: 'Contact Dermatitis',
-    description:
-        'Presented with recurring skin rash on forearms. Diagnosed as contact dermatitis.',
-    visitType: 'Routine',
-    medications: ['Hydrocortisone cream 1%'],
-    categoryColor: AppColors.accent,
-  ),
-  MedicalHistoryRecord(
-    category: 'Visit',
-    doctor: 'Dr. Ama Mensah',
-    facility: 'Nyaho Medical Centre',
-    date: '5 Oct 2025',
-    diagnosis: 'Routine wellness \u2014 stable chronic conditions',
-    description:
-        'Annual wellness exam. All routine blood work ordered. Generally stable health.',
-    visitType: 'Routine',
-    medications: ['No changes'],
-    categoryColor: AppColors.green,
-  ),
-  MedicalHistoryRecord(
-    category: 'Cardiology',
-    doctor: 'Dr. Kwame Asante',
-    facility: 'Korle Bu Teaching Hospital',
-    date: '12 Aug 2025',
-    diagnosis: 'Hypertension review \u2014 echo normal',
-    description:
-        '6-month cardiology review. Echocardiogram shows normal function. BP slightly elevated.',
-    visitType: 'Routine',
-    medications: ['Amlodipine 10mg'],
-    categoryColor: AppColors.blue,
-  ),
-];
+import 'package:health_wallet_app/features/profile/data/medical_records_data.dart';
+import 'package:intl/intl.dart';
 
 class MedicalHistoryScreen extends StatefulWidget {
   const MedicalHistoryScreen({super.key});
@@ -123,14 +14,26 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
   int _selectedFilter = 0;
   final TextEditingController _searchController = TextEditingController();
 
-  static const _filters = ['All', 'Visit', 'Cardiology', 'Emergency', 'Dermatology'];
-  static const _filterColors = [
-    AppColors.primary,
-    AppColors.green,
-    AppColors.blue,
-    AppColors.danger,
-    AppColors.accent,
+  // Period filter
+  String _selectedPeriod = 'All';
+  DateTime? _rangeFrom;
+  DateTime? _rangeTo;
+
+  static const _periods = [
+    'All',
+    'Today',
+    'Yesterday',
+    'This week',
+    'Last week',
+    'This month',
+    'Last month',
+    'This year',
+    'Last year',
+    'Range',
   ];
+
+  static const _types = ['All', 'Visit', 'Cardiology', 'Emergency', 'Dermatology'];
+  static const _filters = ['All', 'Visit', 'Cardiology', 'Emergency', 'Dermatology'];
 
   @override
   void dispose() {
@@ -138,11 +41,87 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
     super.dispose();
   }
 
+  /// Parse record date string like '10 Feb 2026' to DateTime.
+  DateTime? _parseDate(String dateStr) {
+    try {
+      return DateFormat('d MMM yyyy').parse(dateStr);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Set _rangeFrom/_rangeTo based on selected period preset.
+  void _applyPeriodDates(String period) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+
+    switch (period) {
+      case 'Today':
+        _rangeFrom = today;
+        _rangeTo = today;
+      case 'Yesterday':
+        final y = today.subtract(const Duration(days: 1));
+        _rangeFrom = y;
+        _rangeTo = y;
+      case 'This week':
+        _rangeFrom = today.subtract(Duration(days: today.weekday - 1));
+        _rangeTo = today;
+      case 'Last week':
+        final thisWeekStart = today.subtract(Duration(days: today.weekday - 1));
+        _rangeFrom = thisWeekStart.subtract(const Duration(days: 7));
+        _rangeTo = thisWeekStart.subtract(const Duration(days: 1));
+      case 'This month':
+        _rangeFrom = DateTime(now.year, now.month, 1);
+        _rangeTo = today;
+      case 'Last month':
+        _rangeFrom = DateTime(now.year, now.month - 1, 1);
+        _rangeTo = DateTime(now.year, now.month, 0); // last day of prev month
+      case 'This year':
+        _rangeFrom = DateTime(now.year, 1, 1);
+        _rangeTo = today;
+      case 'Last year':
+        _rangeFrom = DateTime(now.year - 1, 1, 1);
+        _rangeTo = DateTime(now.year - 1, 12, 31);
+      case 'Range':
+        // keep existing _rangeFrom/_rangeTo or null
+        break;
+      default:
+        _rangeFrom = null;
+        _rangeTo = null;
+    }
+  }
+
+  /// Get date range from the current _rangeFrom/_rangeTo.
+  ({DateTime start, DateTime end})? _getDateRange() {
+    if (_selectedPeriod == 'All') return null;
+    if (_rangeFrom != null && _rangeTo != null) {
+      return (
+        start: _rangeFrom!,
+        end: _rangeTo!.add(const Duration(days: 1)),
+      );
+    }
+    return null;
+  }
+
   List<MedicalHistoryRecord> _filteredRecords() {
-    var list = _records.toList();
+    var list = medicalRecords.toList();
+
+    // Period filter
+    final range = _getDateRange();
+    if (range != null) {
+      list = list.where((r) {
+        final d = _parseDate(r.date);
+        if (d == null) return false;
+        return !d.isBefore(range.start) && d.isBefore(range.end);
+      }).toList();
+    }
+
+    // Type filter
     if (_selectedFilter > 0) {
       list = list.where((r) => r.category == _filters[_selectedFilter]).toList();
     }
+
+    // Search filter
     final q = _searchController.text.trim().toLowerCase();
     if (q.isNotEmpty) {
       list = list
@@ -154,6 +133,40 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
           .toList();
     }
     return list;
+  }
+
+  Future<void> _pickDate({required bool isFrom}) async {
+    final initial = isFrom
+        ? (_rangeFrom ?? DateTime.now())
+        : (_rangeTo ?? DateTime.now());
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: DateTime(2020),
+      lastDate: DateTime.now(),
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: ColorScheme.light(
+              primary: AppColors.primary,
+              onPrimary: Colors.white,
+              surface: Colors.white,
+              onSurface: AppColors.text,
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+    if (picked != null) {
+      setState(() {
+        if (isFrom) {
+          _rangeFrom = picked;
+        } else {
+          _rangeTo = picked;
+        }
+      });
+    }
   }
 
   @override
@@ -198,8 +211,135 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // ── Select Period & Type row ──
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _FilterDropdown(
+                          label: _selectedPeriod == 'All'
+                              ? 'Select Period'
+                              : _selectedPeriod,
+                          icon: Icons.calendar_today_rounded,
+                          items: _periods,
+                          selected: _selectedPeriod,
+                          onSelected: (val) {
+                            setState(() {
+                              _selectedPeriod = val;
+                              _applyPeriodDates(val);
+                            });
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _FilterDropdown(
+                          label: _selectedFilter == 0
+                              ? 'Type'
+                              : _filters[_selectedFilter],
+                          icon: Icons.filter_list_rounded,
+                          items: _types,
+                          selected: _types[_selectedFilter],
+                          onSelected: (val) {
+                            setState(() {
+                              _selectedFilter = _types.indexOf(val);
+                            });
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                  // From / To date pickers for any period except All
+                  if (_selectedPeriod == 'Range') ...[
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () => _pickDate(isFrom: true),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 14,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.primaryLight,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: AppColors.primary.withValues(alpha: 0.3),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.date_range_rounded,
+                                    size: 18,
+                                    color: AppColors.primary,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    _rangeFrom != null
+                                        ? DateFormat('dd MMM yyyy')
+                                            .format(_rangeFrom!)
+                                        : 'From',
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.primary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () => _pickDate(isFrom: false),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 14,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.primaryLight,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: AppColors.primary.withValues(alpha: 0.3),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.date_range_rounded,
+                                    size: 18,
+                                    color: AppColors.primary,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    _rangeTo != null
+                                        ? DateFormat('dd MMM yyyy')
+                                            .format(_rangeTo!)
+                                        : 'To',
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.primary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                  const SizedBox(height: 16),
                   Text(
-                    '${_records.length} records \u00b7 Tap for full details',
+                    '${_filteredRecords().length} records \u00b7 Tap for full details',
                     style: TextStyle(fontSize: 14, color: AppColors.sub),
                   ),
                   const SizedBox(height: 16),
@@ -229,47 +369,6 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
                         horizontal: 16,
                         vertical: 16,
                       ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  // Filter chips
-                  SizedBox(
-                    height: 40,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: _filters.length,
-                      separatorBuilder: (_, _) => const SizedBox(width: 8),
-                      itemBuilder: (context, index) {
-                        final isSelected = index == _selectedFilter;
-                        final color = _filterColors[index];
-                        final label = index == 0
-                            ? '${_filters[index]} (${_records.length})'
-                            : _filters[index];
-                        return GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () => setState(() => _selectedFilter = index),
-                          child: Container(
-                            alignment: Alignment.center,
-                            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-                            decoration: BoxDecoration(
-                              color: isSelected ? color : Colors.transparent,
-                              borderRadius: BorderRadius.circular(20),
-                              border: Border.all(
-                                color: isSelected ? color : AppColors.border,
-                                width: 1.5,
-                              ),
-                            ),
-                            child: Text(
-                              label,
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: isSelected ? Colors.white : AppColors.sub,
-                              ),
-                            ),
-                          ),
-                        );
-                      },
                     ),
                   ),
                   const SizedBox(height: 20),
@@ -451,6 +550,169 @@ class _RecordCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+// ─── Filter Dropdown Button ──────────────────────────────────────────────────
+
+class _FilterDropdown extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final List<String> items;
+  final String selected;
+  final ValueChanged<String> onSelected;
+
+  const _FilterDropdown({
+    required this.label,
+    required this.icon,
+    required this.items,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isActive = selected != 'All';
+    return GestureDetector(
+      onTap: () => _showDropdown(context),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        decoration: BoxDecoration(
+          color: isActive ? AppColors.primary : AppColors.primary,
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.primary.withValues(alpha: 0.25),
+              blurRadius: 6,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 16, color: Colors.white),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(width: 6),
+            const Icon(
+              Icons.keyboard_arrow_down_rounded,
+              size: 20,
+              color: Colors.white70,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showDropdown(BuildContext context) {
+    final title = label.contains('Period') || items.length > 5
+        ? 'Select Period'
+        : 'Select Type';
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (ctx) {
+        return Container(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(ctx).size.height * 0.6,
+          ),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: 12),
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.border,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.text,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Flexible(
+                child: ListView.builder(
+                  shrinkWrap: true,
+                  itemCount: items.length,
+                  itemBuilder: (ctx, index) {
+                    final item = items[index];
+                    final isSelected = item == selected;
+                    return InkWell(
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        onSelected(item);
+                      },
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 24,
+                          vertical: 14,
+                        ),
+                        color: isSelected
+                            ? AppColors.primaryLight
+                            : Colors.transparent,
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                item,
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: isSelected
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                  color: isSelected
+                                      ? AppColors.primary
+                                      : AppColors.text,
+                                ),
+                              ),
+                            ),
+                            if (isSelected)
+                              const Icon(
+                                Icons.check_rounded,
+                                size: 20,
+                                color: AppColors.primary,
+                              ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+              SizedBox(
+                height: MediaQuery.of(ctx).padding.bottom + 16,
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
